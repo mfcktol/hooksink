@@ -128,3 +128,21 @@ func TestNewSinkRejectsNonPositiveBound(t *testing.T) {
 		t.Fatal("expected error for zero bound")
 	}
 }
+
+func TestCloseIsIdempotent(t *testing.T) {
+	dir := t.TempDir()
+	sink, err := NewSink(dir, 1024)
+	if err != nil {
+		t.Fatalf("new sink: %v", err)
+	}
+	writeAll(t, sink, `{"id":"evt_1"}`)
+	if err := sink.Close(); err != nil {
+		t.Fatalf("first close: %v", err)
+	}
+	if err := sink.Close(); err != nil {
+		t.Fatalf("second close: %v", err)
+	}
+	if err := sink.Write([]byte(`{"id":"evt_2"}`)); err == nil {
+		t.Fatal("expected error after close")
+	}
+}
